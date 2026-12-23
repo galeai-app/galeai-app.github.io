@@ -43,9 +43,10 @@ def landing(lang, path, alts):
     src = re.sub(r'href="#popup:myform"([^>]*>)(Протестировать бесплатно|Try it free)',
                  lambda m: f'href="{trial}"{m.group(1)}{m.group(2)}', src)
     src = src.replace('href="#popup:myform"', f'href="{CALENDLY}" target="_blank" rel="noopener"')
-    src = src.replace('http://gale.ai.tilda.ws/cases/portalbilet', '/cases/portalbilet/')
-    src = src.replace('http://gale.ai.tilda.ws/cases/domgroup', '/cases/domgroup/')
-    src = src.replace('http://gale.ai.tilda.ws/cases', '/cases/')
+    cases = '/ru/cases/' if lang == 'ru' else '/cases/'
+    src = src.replace('http://gale.ai.tilda.ws/cases/portalbilet', cases + 'portalbilet/')
+    src = src.replace('http://gale.ai.tilda.ws/cases/domgroup', cases + 'domgroup/')
+    src = src.replace('http://gale.ai.tilda.ws/cases', cases)
     src = src.replace('Откроется форма заявки — оставьте имя, телефон и Telegram, и мы свяжемся с вами.',
                       'Выберите удобное время в календаре — встреча займёт 30 минут.')
     src = src.replace('A short form will open — leave your name, phone and Telegram, and we’ll get back to you.',
@@ -163,12 +164,20 @@ def blog(lang):
 
 
 # ------------------------------------------------------------------ privacy
-def privacy():
-    d = load('privacy')
-    texts = [i[1] for b in d['blocks'] if b['type'] == '106' for i in b['items'] if i[0] == 't']
-    title = texts[0].strip()
-    blocks = []
-    for line in texts[1].split('\n'):
+PRIVACY_ALTS = {'ru': '/ru/privacy/', 'en': '/privacy/'}
+
+
+def privacy(lang):
+    if lang == 'ru':
+        d = load('privacy')
+        texts = [i[1] for b in d['blocks'] if b['type'] == '106' for i in b['items'] if i[0] == 't']
+        title, text, blocks = texts[0].strip(), texts[1], []
+        desc = 'Политика обработки персональных данных Gale AI (ИП Кокора Павел Евгеньевич).'
+    else:
+        title, text = 'Personal Data Processing Policy', (DATA / 'privacy_en.txt').read_text('utf-8')
+        blocks = [('html', '<p>This is an English translation of the <a href="/ru/privacy/" hreflang="ru">Russian original</a>.</p>')]
+        desc = 'Gale AI personal data processing policy (Individual Entrepreneur Pavel Evgenievich Kokora).'
+    for line in text.split('\n'):
         line = line.strip()
         if not line:
             continue
@@ -178,8 +187,8 @@ def privacy():
             blocks.append(('p', line))
     head = f'<div class="article-head"><h1 class="h1" style="font-size:clamp(30px,4vw,46px)">{esc(title)}</h1></div>'
     body = f'<section class="sec sec-white"><div class="wrap stack-lg">{head}{prose(blocks, "legal")}</div></section>'
-    write('/privacy/', page(lang='ru', path='/privacy/', title=title + ' — Gale AI',
-                            description='Политика обработки персональных данных Gale AI (ИП Кокора Павел Евгеньевич).', body=body))
+    path = PRIVACY_ALTS[lang]
+    write(path, page(lang=lang, path=path, title=title + ' — Gale AI', description=desc, body=body, alts=PRIVACY_ALTS))
 
 
 # ------------------------------------------------------------------ main
@@ -215,7 +224,8 @@ def main():
     landing('en', '/', {'ru': '/ru/', 'en': '/'})   # English is the default
     blog('ru')
     blog('en')
-    privacy()
+    privacy('ru')
+    privacy('en')
     for mod in sorted(B.glob('pages_*.py')):
         m = importlib.import_module(mod.stem)
         for p in m.PAGES:
@@ -227,8 +237,8 @@ def main():
                      ('/page52717473.html', '/ru/callcenter/'), ('/page49110001.html', '/blogen/ai-in-finance/'),
                      ('/page49107819.html', '/blogen/ai-in-transportation/'), ('/page49043229.html', '/blogen/ai-in-education/'),
                      ('/page49041315.html', '/blogen/ai-in-medicine/'), ('/page49036701.html', '/blogen/ai-empowering-businesses/'),
-                     ('/page47979465.html', '/blogen/ai-transforming-the-world/'), ('/partners/', '/partners/ru/'),
-                     ('/freetrial/', '/freetrial/ru/'), ('/cases/inprogress/', '/cases/'), ('/vn/', '/'), ('/partners/vn/', '/partners/en/')]:
+                     ('/page47979465.html', '/blogen/ai-transforming-the-world/'), ('/partners/', '/partners/en/'),
+                     ('/cases/inprogress/', '/cases/'), ('/vn/', '/'), ('/partners/vn/', '/partners/en/')]:
         redirect(old, new)
     nf = (hero('Page not found', 'It may have moved. Start from the home page or see our case studies.', kicker='404',
                buttons=[('Home', '/', 'primary'), ('Case studies', '/cases/', 'ghost'), ('Русская версия', '/ru/', 'ghost')]))

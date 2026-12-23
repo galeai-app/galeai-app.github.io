@@ -1,4 +1,7 @@
-"""Case studies (RU) and the free-trial page — content from the old Tilda pages /cases*, /freetrial/ru."""
+"""Case studies and the free-trial page in Russian (/ru/cases/*, /freetrial/ru/) — content from the old Tilda pages.
+
+The English versions, which own the main URLs (/cases/*, /freetrial/), are in pages_cases_en.py.
+"""
 from kit import *  # noqa
 
 PHOTO_GUTS = 'https://static.tildacdn.info/tild3031-3934-4536-a434-316339386338/photo_2024-08-07_140.jpeg'
@@ -32,39 +35,56 @@ Q_TIPUNOVA = dict(
     name='Анна Типунова', role='Коммерческий директор, Анапа Инвест Строй', link='https://www.invest-anapa.ru', photo=PHOTO_TIPUNOVA)
 
 CASES = [
-    dict(value='+5%', title='Как увеличить выручку на 5% с того же объёма трафика?', tags=['B2C', 'E-commerce'], href='/cases/portalbilet/'),
-    dict(value='+15%', title='Как увеличить конверсию во встречу на 15%?', tags=['B2C', 'Строительство'], href='/cases/domgroup/'),
-    dict(value='+3 п.п.', title='Как увеличить долю целевых лидов на 3 процентных пункта?', tags=['B2C', 'Строительство'], href='/cases/domgroup/'),
-    dict(value='×2,5', title='Как сократить негатив в обращениях в 2,5 раза?', tags=['B2C', 'E-commerce'], href='/cases/portalbilet/'),
+    dict(value='+5%', title='Как увеличить выручку на 5% с того же объёма трафика?', tags=['B2C', 'E-commerce'], href='/ru/cases/portalbilet/'),
+    dict(value='+15%', title='Как увеличить конверсию во встречу на 15%?', tags=['B2C', 'Строительство'], href='/ru/cases/domgroup/'),
+    dict(value='+3 п.п.', title='Как увеличить долю целевых лидов на 3 процентных пункта?', tags=['B2C', 'Строительство'], href='/ru/cases/domgroup/'),
+    dict(value='×2,5', title='Как сократить негатив в обращениях в 2,5 раза?', tags=['B2C', 'E-commerce'], href='/ru/cases/portalbilet/'),
 ]
 
 
-def result_card(items):
+LABELS = {
+    'ru': dict(kicker='Кейс внедрения Gale AI', demo='Забронировать демо', all='Все кейсы', index='/ru/cases/', about='О клиенте',
+               problem='Проблема', found='Что удалось выяснить', changes='Какие изменения внесли', results='Результаты',
+               quote='Отзыв клиента', other='Другие кейсы', more='Смотреть кейс →', after='Результат после внедрения'),
+    'en': dict(kicker='Gale AI case study', demo='Book a demo', all='All case studies', index='/cases/', about='About the client',
+               problem='The problem', found='What we found', changes='What changed', results='Results',
+               quote='Client feedback', other='More case studies', more='View the case →', after='Results after rollout'),
+}
+
+
+def result_card(items, label=LABELS['ru']['after']):
     """Dark hero aside with the headline results."""
     rows = ''.join(f'<div style="display:flex;flex-direction:column;gap:6px;padding:22px;border-radius:16px;background:var(--dark-card);border:1px solid var(--dark-line)">'
                    f'<b style="font-family:var(--font-head);font-size:clamp(40px,5vw,56px);line-height:1;color:var(--dark-accent);letter-spacing:-0.03em">{esc(v)}</b>'
                    f'<span style="color:var(--dark-text)">{esc(l)}</span></div>' for v, l in items)
     return (f'<div style="background:var(--dark);color:#fff;border-radius:24px;padding:24px;display:flex;flex-direction:column;gap:12px">'
-            f'<span style="font-weight:600;font-size:15px;color:var(--dark-text)">Результат после внедрения</span>{rows}</div>')
+            f'<span style="font-weight:600;font-size:15px;color:var(--dark-text)">{esc(label)}</span>{rows}</div>')
 
 
-def case_page(*, path, title, h1, tags, results, about, client_stats, problem, found, changes, result_text, outcome, quote_, other, desc):
-    body = hero(h1, kicker='Кейс внедрения Gale AI', tags=tags, aside=result_card(results),
-                buttons=[('Забронировать демо', CALENDLY, 'primary'), ('Все кейсы', '/cases/', 'ghost')])
-    body += section(split(text_block('О клиенте', about), stats(client_stats)), tone='')
-    body += section(f'<p class="lead" style="max-width:860px">{txt(problem)}</p>', title='Проблема', tone='white')
-    body += section(cards([dict(num=i + 1, text=t) for i, t in enumerate(found)], min=250), title='Что удалось выяснить', tone='')
-    body += section(cards([dict(icon='check', text=t) for t in changes], min=250), title='Какие изменения внесли', tone='white')
-    body += section(stats(outcome), title='Результаты', lead=result_text, tone='dark')
-    body += section(quote(**quote_), title='Отзыв клиента', tone='white')
-    body += section(case_cards(other), title='Другие кейсы')
-    body += cta('ru')
-    return dict(lang='ru', path=path, title=title, description=desc, body=body,
-                alts={'ru': path, 'en': '/'})
+def alts_for(path):
+    """EN lives at /cases/..., RU at /ru/cases/..."""
+    en = path.removeprefix('/ru')
+    return {'ru': '/ru' + en, 'en': en}
+
+
+def case_page(*, lang='ru', path, title, h1, tags, results, about, client_stats, problem, found, changes, result_text, outcome, quote_, other, desc):
+    t = LABELS[lang]
+    body = hero(h1, kicker=t['kicker'], tags=tags, aside=result_card(results, t['after']),
+                buttons=[(t['demo'], CALENDLY, 'primary'), (t['all'], t['index'], 'ghost')])
+    body += section(split(text_block(t['about'], about), stats(client_stats)), tone='')
+    body += section(f'<p class="lead" style="max-width:860px">{txt(problem)}</p>', title=t['problem'], tone='white')
+    body += section(cards([dict(num=i + 1, text=x) for i, x in enumerate(found)], min=250), title=t['found'], tone='')
+    body += section(cards([dict(icon='check', text=x) for x in changes], min=250), title=t['changes'], tone='white')
+    body += section(stats(outcome), title=t['results'], lead=result_text, tone='dark')
+    body += section(quote(**quote_), title=t['quote'], tone='white')
+    body += section(case_cards(other, t['more']), title=t['other'])
+    body += cta(lang)
+    return dict(lang=lang, path=path, title=title, description=desc, body=body,
+                alts=alts_for(path))
 
 
 DOMGROUP = case_page(
-    path='/cases/domgroup/',
+    path='/ru/cases/domgroup/',
     title='Кейс Дом Групп Про: +15% к конверсии во встречу — Gale AI',
     desc='Кейс внедрения Gale AI. B2C, строительство: как увеличить конверсию во встречу на 15% и долю целевых лидов на 3 п.п.',
     h1='Как увеличить конверсию во встречу на 15%?',
@@ -92,7 +112,7 @@ DOMGROUP = case_page(
 )
 
 PORTALBILET = case_page(
-    path='/cases/portalbilet/',
+    path='/ru/cases/portalbilet/',
     title='Кейс Portalbilet: +5% к выручке с того же трафика — Gale AI',
     desc='Кейс внедрения Gale AI. B2C, e-commerce: как увеличить месячную выручку на 5% и сократить негатив в обращениях в 2,5 раза.',
     h1='Как увеличить месячную выручку на 5%?',
@@ -119,9 +139,9 @@ PORTALBILET = case_page(
 )
 
 CASES_INDEX = dict(
-    lang='ru', path='/cases/', title='Кейсы внедрения Gale AI',
+    lang='ru', path='/ru/cases/', title='Кейсы внедрения Gale AI',
     description='Как компании увеличивают выручку и конверсию с помощью ИИ-аналитики звонков Gale AI: кейсы Portalbilet и Дом Групп Про.',
-    alts={'ru': '/cases/', 'en': '/'},
+    alts=alts_for('/ru/cases/'),
     body=hero('Кейсы внедрения Gale AI', 'Как наши клиенты находят точки роста в звонках и превращают их в выручку.',
               kicker='Кейсы', buttons=[('Забронировать демо', CALENDLY, 'primary'), ('Протестировать бесплатно', '/freetrial/ru/', 'ghost')])
     + section(case_cards(CASES), tone='')
@@ -133,10 +153,10 @@ CASES_INDEX = dict(
 FREETRIAL = dict(
     lang='ru', path='/freetrial/ru/', title='Бесплатное тестирование Gale AI — что нужно',
     description='Что нужно для бесплатного тестирования Gale AI: NDA, выгрузка звонков и скрипты. Результат — через 7 дней.',
-    alts={'ru': '/freetrial/ru/', 'en': '/'},
+    alts={'ru': '/freetrial/ru/', 'en': '/freetrial/'},
     body=hero('Что нужно для бесплатного тестирования?', 'Результат тестирования будет готов через 7 дней после того, как мы получим звонки для анализа.',
               kicker='Бесплатный тест', buttons=[('Хочу тест', CALENDLY, 'primary'), ('Как выглядит платформа', '/ru/#gale-platform', 'ghost')],
-              aside=result_card([('7 дней', 'и вы получите разбор своих звонков'), ('0 ₽', 'стоимость тестирования')]).replace('Результат после внедрения', 'Бесплатный тест'))
+              aside=result_card([('7 дней', 'и вы получите разбор своих звонков'), ('0 ₽', 'стоимость тестирования')], 'Бесплатный тест'))
     + section(steps([
         ('NDA', 'Мы подпишем с вами NDA, чтобы ваши данные были в безопасности.'),
         ('Звонки', 'Выгрузка аудиозвонков из вашей телефонии в любом формате.'),
